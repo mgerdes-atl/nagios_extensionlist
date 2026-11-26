@@ -9,6 +9,30 @@
 			<trans-unit id="feature_typo3_core_versions">
 				<source>TYPO3 Core Version:Access the official TYPO3 API (get.typo3.org) to retrieve details about insecure and unmaintained TYPO3 releases.</source>
 			</trans-unit>
+			<trans-unit id="storage_uid">
+				<source>File storage: UID of the (local) file storage (sys_file_storage) the configuration file is written to the configuration file to (empty = default storage).</source>
+			</trans-unit>
+			<trans-unit id="configuration_file">
+				<source>Configuration file: Path and file name within the file storage. The file is delivered by the web server without TYPO3.</source>
+			</trans-unit>
+			<trans-unit id="max_age">
+				<source>Maximum age (hours): The configuration file is rewritten after this many hours at the latest, even if the configuration did not change.</source>
+			</trans-unit>
+			<trans-unit id="write_file_in_frontend">
+				<source>Write file in frontend: Also update the configuration file when the frontend plugin delivers the configuration (otherwise only by the command "nagios_extensionlist:write").</source>
+			</trans-unit>
+			<trans-unit id="site_identifier">
+				<source>Site: Identifier of the site whose host name the command shows in the configuration file (empty = first site).</source>
+			</trans-unit>
+			<trans-unit id="template_root_path">
+				<source>Template root path: Additional template root path used by the command (e.g. EXT:my_sitepackage/Resources/Private/Templates/NagiosExtensionlist/). The frontend plugin uses TypoScript instead.</source>
+			</trans-unit>
+			<trans-unit id="partial_root_path">
+				<source>Partial root path: Additional partial root path used by the command.</source>
+			</trans-unit>
+			<trans-unit id="layout_root_path">
+				<source>Layout root path: Additional layout root path used by the command.</source>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

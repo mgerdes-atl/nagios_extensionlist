@@ -18,3 +18,15 @@ services:
     public: true
     arguments:
       $cache: '@cache.nagios_extensionlist'
+
+  SchamsNet\NagiosExtensionlist\Command\WriteConfigurationFileCommand:
+    tags:
+      - name: 'console.command'
+        command: 'nagios_extensionlist:write'
+        description: 'Generates the Nagios configuration and stores it as static file (default: fileadmin/nagios/check_typo3.cfg)'
+        schedulable: true
+
+  SchamsNet\NagiosExtensionlist\EventListener\WriteConfigurationFileListener:
+    tags:
+      - name: event.listener
+        identifier: 'nagios-extensionlist/write-configuration-file'

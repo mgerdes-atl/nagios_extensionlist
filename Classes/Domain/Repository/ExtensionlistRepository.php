@@ -48,4 +48,19 @@ class ExtensionlistRepository extends Repository
         $query->setLimit(1);
         return $query->execute();
     }
+
+    /**
+     * Finds one extension by key and version
+     */
+    public function findOneByExtensionKeyAndVersion(string $extensionKey, string $version): ?object
+    {
+        $query = $this->createQuery();
+        $query->matching(
+            $query->logicalAnd(
+                $query->equals('extensionKey', $extensionKey),
+                $query->equals('version', $version)
+            )
+        );
+        return $query->execute()->getFirst();
+    }
 }

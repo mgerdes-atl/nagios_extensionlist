@@ -22,6 +22,58 @@ for insecure TYPO3 instances. See https://schams.net/nagios for further details.
 
 *(not documented yet)*
 
+## Static configuration file
+
+By default, the configuration file is generated on-the-fly by a frontend plugin (page type). If TYPO3 has a
+problem at the time Nagios fetches the file, Nagios receives an error page instead of a valid configuration.
+
+Therefore, the configuration can also be stored as a static file in a local file storage (default:
+`nagios/check_typo3.cfg` in the default storage, usually `fileadmin/nagios/check_typo3.cfg`), which the web
+server delivers without TYPO3. The file is written
+
+* by the console command `nagios_extensionlist:write`, which generates the configuration directly (without
+  HTTP request). Configure it as a scheduler task ("Execute console commands") running after the task that
+  updates the extension list (`extensionmanager:extension:list:update`).
+* whenever the frontend plugin delivers the configuration (can be disabled with `writeFileInFrontend`).
+
+If generating the configuration fails (e.g. the extension list is empty or the TYPO3 API is not reachable and
+no fallback data is available), nothing is written and an existing file is kept.
+
+The file is only rewritten if the configuration changed (insecure extensions, latest extension upload,
+insecure TYPO3 Core versions), or at the latest after `maxAge` hours. Options of the command:
+
+* `--force` always rewrites the file (e.g. after changing the template).
+* `--host` sets the host name shown in the file (default: host of the site `siteIdentifier`, or the
+  host name of the server).
+
+The frontend plugin uses the template paths configured in TypoScript (`plugin.tx_nagiosextensionlist.view`),
+the command uses the default templates and, if configured, the additional paths `templateRootPath`,
+`partialRootPath` and `layoutRootPath` of the extension configuration.
+
+Extension configuration:
+
+| Setting               | Default                     | Description                                                         |
+|-----------------------|-----------------------------|---------------------------------------------------------------------|
+| `storageUid`          | *(empty = default storage)* | UID of the local file storage (`sys_file_storage`)                  |
+| `configurationFile`   | `nagios/check_typo3.cfg`    | Target path and file name within the file storage                   |
+| `maxAge`              | `24`                        | Rewrite the file after this many hours, even if nothing changed     |
+| `writeFileInFrontend` | `1`                         | Also write the file when the frontend plugin delivers the configuration |
+| `siteIdentifier`      | *(empty = first site)*      | Site whose host name the command shows in the file                  |
+| `templateRootPath`, `partialRootPath`, `layoutRootPath` | *(empty)* | Additional template paths used by the command     |
+
+### Events
+
+Further outputs (e.g. upload to S3 or HTTP POST to a third-party system) can be implemented as PSR-14 event
+listeners:
+
+* `SchamsNet\NagiosExtensionlist\Event\ConfigurationDataGeneratedEvent` is dispatched after the data has been
+  generated (frontend and CLI) and provides the plain data (`ConfigurationData`) without template.
+* `SchamsNet\NagiosExtensionlist\Event\ConfigurationFileRenderedEvent` is dispatched after the configuration
+  file has been rendered (frontend and CLI) and provides the data, the rendered content, the context
+  (`frontend`/`cli`) and whether the output is forced. Listeners should throw an exception on failure: the
+  command then fails, the frontend plugin logs the error and still delivers the configuration.
+  `addMessage()` adds messages shown by the command.
+
 ## License
 
 (c) 2018-2026 Michael Schams (schams.net), all rights reserved

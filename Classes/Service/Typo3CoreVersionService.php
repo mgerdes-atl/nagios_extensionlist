@@ -20,12 +20,33 @@ namespace SchamsNet\NagiosExtensionlist\Service;
 
 use SchamsNet\NagiosExtensionlist\CoreVersion\CoreRelease;
 use SchamsNet\NagiosExtensionlist\CoreVersion\MajorRelease;
+use Psr\Log\LoggerAwareInterface;
+use Psr\Log\LoggerAwareTrait;
 use SchamsNet\NagiosExtensionlist\Service\Exception\RemoteFetchException;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Http\RequestFactory;
+use TYPO3\CMS\Core\Registry;
 
-class Typo3CoreVersionService
+class Typo3CoreVersionService implements LoggerAwareInterface
 {
+    use LoggerAwareTrait;
+
+    /**
+     * Registry namespace of the last successful response of each API URL. The registry (sys_registry)
+     * is used instead of the cache, so the fallback data survives cache flushes and deployments.
+     */
+    private const REGISTRY_NAMESPACE = 'nagios_extensionlist.typo3_api';
+
+    /**
+     * Cache lifetime (seconds) of fallback data, so the API is retried soon but not on every request
+     */
+    private const FALLBACK_CACHE_LIFETIME = 900;
+
+    /**
+     * Timeout (seconds) of a single request to the TYPO3 API
+     */
+    private const REQUEST_TIMEOUT = 10;
+
     /**
      * Base URI of the TYPO3 version REST API
      */
@@ -50,13 +71,17 @@ class Typo3CoreVersionService
     /**
      * Constructor
      */
-    public function __construct(FrontendInterface $cache)
-    {
+    public function __construct(
+        FrontendInterface $cache,
+        private readonly RequestFactory $requestFactory,
+        private readonly Registry $registry
+    ) {
         $this->cache = $cache;
     }
 
     /**
-     * Fetch data from TYPO3 API or return data from cache if available
+     * Fetch data from TYPO3 API or return data from cache if available.
+     * If the API cannot be reached, the last successful response is used (if any).
      * @throws RemoteFetchException
      */
     protected function fetchFromRemote(string $url): array
@@ -66,31 +91,77 @@ class Typo3CoreVersionService
         if (is_array($releases) && array_key_exists($url, $releases)) {
             // Use data from cache
             $this->releases = $releases;
-        } else {
-            // Retrieve data from TYPO3 API
-            $apiUrl = $this->apiBaseUrl . $url;
-            $json = GeneralUtility::getUrl($apiUrl);
-
-            if (!$json) {
-                $this->throwFetchException($url);
-            }
-            $this->releases[$url] = json_decode($json, true);
-            $this->cache->set($cacheHash, $this->releases);
+            return $this->releases[$url];
         }
-        return $this->releases[$url];
+
+        $cacheLifetime = null;
+        try {
+            // Retrieve data from TYPO3 API
+            $data = $this->requestFromApi($url);
+            $this->registry->set(self::REGISTRY_NAMESPACE, $url, ['timestamp' => time(), 'data' => $data]);
+        } catch (RemoteFetchException $exception) {
+            $fallback = $this->registry->get(self::REGISTRY_NAMESPACE, $url);
+            if (!is_array($fallback) || !is_array($fallback['data'] ?? null)) {
+                $this->logger?->error($exception->getMessage() . ' No fallback data available.');
+                throw $exception;
+            }
+            $this->logger?->warning(
+                $exception->getMessage() . ' Using last successful response from ' .
+                date('Y-m-d H:i:s', (int)($fallback['timestamp'] ?? 0)) . '.'
+            );
+            $data = $fallback['data'];
+            $cacheLifetime = self::FALLBACK_CACHE_LIFETIME;
+        }
+
+        $this->releases[$url] = $data;
+        $this->cache->set($cacheHash, $this->releases, [], $cacheLifetime);
+        return $data;
+    }
+
+    /**
+     * Requests an URL of the TYPO3 API and returns the decoded JSON response
+     * @throws RemoteFetchException
+     */
+    private function requestFromApi(string $url): array
+    {
+        try {
+            $response = $this->requestFactory->request($this->apiBaseUrl . $url, 'GET', [
+                'http_errors' => false,
+                'timeout' => self::REQUEST_TIMEOUT,
+                'headers' => ['Accept' => 'application/json'],
+            ]);
+        } catch (\Throwable $exception) {
+            $this->throwFetchException($url, $exception->getMessage(), $exception);
+        }
+
+        if ($response->getStatusCode() !== 200) {
+            $this->throwFetchException($url, 'HTTP status ' . $response->getStatusCode());
+        }
+
+        try {
+            $data = json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $exception) {
+            $this->throwFetchException($url, 'Invalid JSON: ' . $exception->getMessage(), $exception);
+        }
+        if (!is_array($data)) {
+            $this->throwFetchException($url, 'Unexpected response');
+        }
+        return $data;
     }
 
     /**
      * Helper method to throw same exception in multiple places
      * @throws RemoteFetchException
      */
-    protected function throwFetchException(string $url): void
+    protected function throwFetchException(string $url, string $reason = '', ?\Throwable $previous = null): never
     {
         throw new RemoteFetchException(
             'Fetching ' .
             $url .
-            ' failed. Check if the instance can establish a connection to the TYPO3 API.',
-            1380897593
+            ' failed' . ($reason !== '' ? ' (' . $reason . ')' : '') .
+            '. Check if the instance can establish a connection to the TYPO3 API.',
+            1380897593,
+            $previous
         );
     }
 
@@ -160,7 +231,7 @@ class Typo3CoreVersionService
 
     /**
      * Returns all TYPO3 Core releases of a specific version
-     * @throws \TYPO3\CMS\Install\Service\Exception\RemoteFetchException
+     * @throws RemoteFetchException
      */
     private function getCoreReleasesByMajorRelease(MajorRelease $majorRelease): array
     {

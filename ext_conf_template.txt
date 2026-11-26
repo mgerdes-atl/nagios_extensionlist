@@ -1,2 +1,26 @@
 # cat=features/enable; type=boolean; label=LLL:EXT:nagios_extensionlist/Resources/Private/Language/locallang.em.xlf:feature_typo3_core_versions
 featureTypo3CoreVersions = 1
+
+# cat=file; type=int; label=LLL:EXT:nagios_extensionlist/Resources/Private/Language/locallang.em.xlf:storage_uid
+storageUid =
+
+# cat=file; type=string; label=LLL:EXT:nagios_extensionlist/Resources/Private/Language/locallang.em.xlf:configuration_file
+configurationFile = nagios/check_typo3.cfg
+
+# cat=file; type=int+; label=LLL:EXT:nagios_extensionlist/Resources/Private/Language/locallang.em.xlf:max_age
+maxAge = 24
+
+# cat=file; type=boolean; label=LLL:EXT:nagios_extensionlist/Resources/Private/Language/locallang.em.xlf:write_file_in_frontend
+writeFileInFrontend = 1
+
+# cat=file; type=string; label=LLL:EXT:nagios_extensionlist/Resources/Private/Language/locallang.em.xlf:site_identifier
+siteIdentifier =
+
+# cat=template; type=string; label=LLL:EXT:nagios_extensionlist/Resources/Private/Language/locallang.em.xlf:template_root_path
+templateRootPath =
+
+# cat=template; type=string; label=LLL:EXT:nagios_extensionlist/Resources/Private/Language/locallang.em.xlf:partial_root_path
+partialRootPath =
+
+# cat=template; type=string; label=LLL:EXT:nagios_extensionlist/Resources/Private/Language/locallang.em.xlf:layout_root_path
+layoutRootPath =
