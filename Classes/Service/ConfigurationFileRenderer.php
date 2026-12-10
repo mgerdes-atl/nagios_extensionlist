@@ -20,10 +20,8 @@ namespace SchamsNet\NagiosExtensionlist\Service;
 
 use SchamsNet\NagiosExtensionlist\Domain\Dto\ConfigurationData;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\View\ViewFactoryData;
 use TYPO3\CMS\Core\View\ViewFactoryInterface;
-use TYPO3\CMS\Fluid\View\StandaloneView;
 
 /**
  * Renders the configuration file outside of the frontend plugin (e.g. in CLI context), using the same
@@ -41,36 +39,20 @@ class ConfigurationFileRenderer
     ];
 
     public function __construct(
-        private readonly ExtensionConfiguration $extensionConfiguration
+        private readonly ExtensionConfiguration $extensionConfiguration,
+        private readonly ViewFactoryInterface $viewFactory
     ) {}
 
     public function render(ConfigurationData $configurationData): string
     {
-        $templateRootPaths = $this->getPaths('templateRootPath');
-        $partialRootPaths = $this->getPaths('partialRootPath');
-        $layoutRootPaths = $this->getPaths('layoutRootPath');
-
-        if (interface_exists(ViewFactoryInterface::class)) {
-            // TYPO3 v13+
-            $view = GeneralUtility::makeInstance(ViewFactoryInterface::class)->create(new ViewFactoryData(
-                templateRootPaths: $templateRootPaths,
-                partialRootPaths: $partialRootPaths,
-                layoutRootPaths: $layoutRootPaths,
-                format: 'html'
-            ));
-            $view->assignMultiple($configurationData->toTemplateVariables());
-            return $view->render(self::TEMPLATE);
-        }
-
-        // TYPO3 v12
-        $view = GeneralUtility::makeInstance(StandaloneView::class);
-        $view->setFormat('html');
-        $view->setTemplateRootPaths($templateRootPaths);
-        $view->setPartialRootPaths($partialRootPaths);
-        $view->setLayoutRootPaths($layoutRootPaths);
-        $view->setTemplate(self::TEMPLATE);
+        $view = $this->viewFactory->create(new ViewFactoryData(
+            templateRootPaths: $this->getPaths('templateRootPath'),
+            partialRootPaths: $this->getPaths('partialRootPath'),
+            layoutRootPaths: $this->getPaths('layoutRootPath'),
+            format: 'html'
+        ));
         $view->assignMultiple($configurationData->toTemplateVariables());
-        return (string)$view->render();
+        return $view->render(self::TEMPLATE);
     }
 
     /**

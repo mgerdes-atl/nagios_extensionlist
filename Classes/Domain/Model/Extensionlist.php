@@ -25,12 +25,12 @@ use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
  */
 class Extensionlist extends AbstractEntity
 {
-    protected $extensionKey = '';
-    protected $title = '';
-    protected $version = '';
-    protected $integerVersion = 0;
-    protected $reviewState = '';
-    protected $lastUpdated = 0;
+    protected string $extensionKey = '';
+    protected string $title = '';
+    protected string $version = '';
+    protected int $integerVersion = 0;
+    protected int $reviewState = 0;
+    protected ?\DateTime $lastUpdated = null;
 
     /**
      * Set extension key
@@ -59,7 +59,7 @@ class Extensionlist extends AbstractEntity
     /**
      * Get title
      */
-    public function getTitle()
+    public function getTitle(): string
     {
         return $this->title;
     }
@@ -115,7 +115,7 @@ class Extensionlist extends AbstractEntity
     /**
      * Get date/time (time stamp) of last update
      */
-    public function getLastUpdated(): \DateTime
+    public function getLastUpdated(): ?\DateTime
     {
         return $this->lastUpdated;
     }

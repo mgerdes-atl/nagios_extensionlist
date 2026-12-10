@@ -16,13 +16,10 @@ namespace SchamsNet\NagiosExtensionlist\Domain\Repository\Traits;
  * https://www.gnu.org/licenses/gpl.html
  */
 
-use TYPO3\CMS\Extbase\Object\ObjectManagerInterface;
 use TYPO3\CMS\Extbase\Persistence\Generic\QuerySettingsInterface;
 
 /**
  * Trait for the ExtensionlistRepository allows additional settings when accessing the model.
- *
- * @property ObjectManagerInterface $objectManager
  */
 trait ExtensionlistTrait
 {

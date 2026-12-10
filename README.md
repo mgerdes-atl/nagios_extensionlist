@@ -15,8 +15,8 @@ for insecure TYPO3 instances. See https://schams.net/nagios for further details.
 
 ## System Requirements
 
-* TYPO3 version 12 LTS or 13 LTS
-* PHP version 8.x
+* TYPO3 version 13 LTS or 14
+* PHP version 8.2 to 8.5
 
 ## Installation
 

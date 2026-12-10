@@ -18,15 +18,15 @@ $EM_CONF[$_EXTKEY] = [
     'title' => 'Nagios Extensionlist',
     'description' => 'Generates a list of insecure extensions for EXT:nagios based on the extension list in the current TYPO3 instance.',
     'category' => 'fe',
-    'version' => '3.0.2',
+    'version' => '4.0.0',
     'state' => 'stable',
     'author' => 'Michael Schams (schams.net)',
     'author_email' => 'schams.net',
     'author_company' => 'https://schams.net',
     'constraints' => [
         'depends' => [
-            'php' => '8.1.0-8.4.99',
-            'typo3' => '12.4.0-13.4.99',
+            'php' => '8.2.0-8.5.99',
+            'typo3' => '13.4.0-14.4.99',
         ],
         'conflicts' => [
         ],

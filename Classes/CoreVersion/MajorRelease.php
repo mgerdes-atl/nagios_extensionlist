@@ -24,8 +24,8 @@ class MajorRelease
     public const RELEASE_MAINTENANCE_OUTDATED = 'outdated';
 
     private string $maintenanceType;
-    private ?CoreRelease $latestSecurityPatchRelease;
-    private array $coreReleases;
+    private ?CoreRelease $latestSecurityPatchRelease = null;
+    private array $coreReleases = [];
 
     protected string $version;
     protected ?string $lts = null;
@@ -100,12 +100,12 @@ class MajorRelease
         return $this->maintenanceWindow;
     }
 
-    public function getMaintainedUntil()
+    public function getMaintainedUntil(): ?\DateTimeInterface
     {
         return $this->maintenanceWindow->getCommunitySupport();
     }
 
-    public function getEltsUntil()
+    public function getEltsUntil(): ?\DateTimeInterface
     {
         return $this->maintenanceWindow->getEltsSupport();
     }
@@ -117,6 +117,7 @@ class MajorRelease
 
     public function getNagiosString(): string
     {
+        $insecureVersions = [];
         if ($this->maintenanceType === self::RELEASE_MAINTENANCE_OUTDATED) {
             $versionString = $this->getVersion();
             while (mb_substr_count($versionString, '.') < 2) {
@@ -130,7 +131,9 @@ class MajorRelease
                     if (mb_substr_count($versionString, '.') == 2) {
                         $insecureVersions[] = mb_substr($versionString, 0, mb_strrpos($versionString, '.')) . '.x';
                     }
-                } elseif (version_compare($versionString, $this->latestSecurityPatchRelease->getVersion()) === -1) {
+                } elseif ($this->latestSecurityPatchRelease !== null
+                    && version_compare($versionString, $this->latestSecurityPatchRelease->getVersion()) === -1
+                ) {
                     $insecureVersions[] = $versionString;
                 }
             }
